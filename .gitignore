@@ -1,0 +1,30 @@
+# Virtual environment
+venv/
+
+# Environment variables (secrets)
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# ML model files (generated, not source code)
+models/*.joblib
+
+# IDE
+.vscode/
+.idea/
+
+# AI / assistant artifacts
+.gemini/
+.claude/
+PROJECT_CONTEXT.md
+implementation_plan.md
+FIRST_PROMPT.md
+
+# OS
+.DS_Store
+Thumbs.db
