@@ -1,4 +1,4 @@
-# 🧠 DESIGN DECISION: Menu has a STATUS LIFECYCLE — this mirrors order lifecycles in trading systems
+
 
 from datetime import date, datetime
 
