@@ -7,6 +7,7 @@ from app.models.menu import Menu, MenuDish
 from app.models.dish import Dish
 from app.models.user import User
 from app.schemas.menu import MenuCreate
+from app.services.prediction_service import predict_attendance
 
 # Valid status transitions: current_status -> allowed next statuses
 VALID_TRANSITIONS = {
@@ -94,6 +95,16 @@ def update_menu_status(db: Session, menu_id: int, new_status: str) -> dict:
     menu.status = new_status
     db.commit()
     db.refresh(menu)
+    
+    # If the menu is now locked (opt-out deadline passed), automatically run ML prediction
+    if new_status == "locked":
+        try:
+            predict_attendance(db, menu.id)
+            db.refresh(menu)
+        except Exception as e:
+            # We don't want to crash the status update if the ML model isn't trained yet
+            print(f"Warning: ML Prediction failed for menu {menu.id}. Error: {e}")
+
     return _menu_to_response(menu)
 
 
