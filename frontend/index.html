@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MealWise Analytics</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <!-- Chart.js for beautiful graphs -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="dashboard-container">
+        <header class="animate-fade">
+            <div>
+                <h1>MealWise Control Center</h1>
+                <p style="color: var(--text-muted); margin-top: 0.5rem;">AI-Powered Food Waste Reduction Dashboard</p>
+                <div style="margin-top: 1rem;">
+                    <a href="/student.html" style="color: var(--accent-glow); text-decoration: none; margin-right: 1rem;">Student Portal (Opt-Outs)</a>
+                    <a href="/staff.html" style="color: var(--accent-glow); text-decoration: none;">Kitchen Staff Portal (Waste Logging)</a>
+                </div>
+            </div>
+            
+            <div id="login-form" style="display: flex; gap: 0.5rem; align-items: center;">
+                <input type="text" id="email" placeholder="Admin Email" style="padding:0.6rem; border-radius: 8px; border: 1px solid var(--border-color); background: rgba(255,255,255,0.05); color: white; outline: none;">
+                <input type="password" id="password" placeholder="Password" style="padding:0.6rem; border-radius: 8px; border: 1px solid var(--border-color); background: rgba(255,255,255,0.05); color: white; outline: none;">
+                <button onclick="login()" style="padding: 0.6rem 1.2rem; background: linear-gradient(to right, var(--accent-glow), #2563eb); color: #fff; font-weight: bold; border: none; border-radius: 8px; cursor: pointer; transition: transform 0.2s;">Login</button>
+            </div>
+
+            <div id="logout-form" style="display: none;">
+                <button onclick="logout()" style="padding: 0.5rem 1rem; background: transparent; color: var(--text-muted); border: 1px solid var(--border-color); border-radius: 8px; cursor: pointer;">Logout Admin</button>
+            </div>
+        </header>
+
+        <div id="dashboard-content" style="display: none;">
+            <!-- Top KPI Cards -->
+            <div class="stats-grid">
+                <div class="glass-card animate-fade" style="animation-delay: 0.1s;">
+                    <div class="stat-title">Money Saved (Month)</div>
+                    <div class="stat-value green" id="stat-money">₹0</div>
+                </div>
+                <div class="glass-card animate-fade" style="animation-delay: 0.2s;">
+                    <div class="stat-title">Food Saved (Month)</div>
+                    <div class="stat-value blue" id="stat-food">0 kg</div>
+                </div>
+                <div class="glass-card animate-fade" style="animation-delay: 0.3s;">
+                    <div class="stat-title">Today's Waste %</div>
+                    <div class="stat-value purple" id="stat-waste">0%</div>
+                </div>
+                <div class="glass-card animate-fade" style="animation-delay: 0.4s;">
+                    <div class="stat-title">ML Model Accuracy</div>
+                    <div class="stat-value" style="color: #fbbf24;" id="stat-accuracy">0%</div>
+                </div>
+            </div>
+
+            <!-- Charts and Quick Stats -->
+            <div class="charts-grid animate-fade" style="animation-delay: 0.5s;">
+                <div class="glass-card">
+                    <h3 style="margin-bottom: 1.5rem; font-weight: 600;">Food Waste Trend</h3>
+                    <canvas id="wasteChart"></canvas>
+                </div>
+                
+                <div class="glass-card" style="display: flex; flex-direction: column;">
+                    <h3 style="margin-bottom: 1.5rem; font-weight: 600;">Live Mess Status</h3>
+                    
+                    <div style="background: rgba(0,0,0,0.2); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
+                        <span style="color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase;">Meals Served Today</span>
+                        <div style="font-size: 1.5rem; font-weight: bold; color: white;" id="qs-meals">0</div>
+                    </div>
+                    
+                    <div style="background: rgba(0,0,0,0.2); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
+                        <span style="color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase;">Students Opted-Out</span>
+                        <div style="font-size: 1.5rem; font-weight: bold; color: var(--accent-purple);" id="qs-optouts">0</div>
+                    </div>
+                    
+                    <div style="margin-top: auto; border-top: 1px solid var(--border-color); padding-top: 1rem;">
+                        <div style="margin-bottom: 0.5rem;">
+                            <span style="color: var(--text-muted); font-size: 0.9rem;">⭐ Most Popular:</span>
+                            <span style="color: white; font-weight: bold; float: right;" id="qs-popular">-</span>
+                        </div>
+                        <div>
+                            <span style="color: var(--text-muted); font-size: 0.9rem;">📉 Least Popular:</span>
+                            <span style="color: white; font-weight: bold; float: right;" id="qs-unpopular">-</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="/js/dashboard.js"></script>
+</body>
+</html>

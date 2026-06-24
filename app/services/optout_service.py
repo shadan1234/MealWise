@@ -27,6 +27,13 @@ def create_optout(db: Session, user: User, menu_id: int, reason: str = None) -> 
             detail="Opt-out deadline has passed for this meal."
         )
         
+    # 2.5 Check Menu Status
+    if menu.status != "open":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Cannot opt out. Menu is currently {menu.status}."
+        )
+        
     # 3. Check if already opted out
     existing = db.query(Optout).filter(Optout.user_id == user.id, Optout.menu_id == menu_id).first()
     if existing:

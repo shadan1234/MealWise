@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kitchen Staff - MealWise</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .input-box { background: rgba(255,255,255,0.05); color: white; border: 1px solid var(--border-color); padding: 0.5rem; margin-bottom: 1rem; width: 100%; border-radius: 4px;}
+        .btn-submit { background: var(--accent-green); color: black; font-weight: bold; border: none; padding: 0.5rem 1rem; border-radius: 4px; cursor: pointer; width: 100%;}
+    </style>
+</head>
+<body>
+    <div class="dashboard-container" style="max-width: 600px;">
+        <header>
+            <div>
+                <h1>Kitchen Portal</h1>
+                <p style="color: var(--text-muted);">Log food waste after meals.</p>
+                <div style="margin-top: 1rem;">
+                    <a href="/" style="color: var(--accent-glow); text-decoration: none; margin-right: 1rem;">Admin Dashboard</a>
+                    <a href="/student.html" style="color: var(--accent-glow); text-decoration: none;">Student Portal</a>
+                </div>
+            </div>
+        </header>
+
+        <div id="login-section" class="glass-card">
+            <h3>Staff Login</h3>
+            <div style="margin-top: 1rem; display: flex; flex-direction: column; gap: 0.5rem;">
+                <input type="text" id="email" placeholder="Email (staff1@mealwise.com)" class="input-box">
+                <input type="password" id="password" placeholder="Password (staff123)" class="input-box">
+                <button onclick="login()" class="btn-submit">Login</button>
+            </div>
+        </div>
+
+        <div id="portal-section" style="display: none;" class="glass-card">
+            <h3 style="margin-bottom: 1rem;">Log Waste Data</h3>
+            
+            <label>Select Menu (Today's Meals)</label>
+            <select id="menu-select" class="input-box"></select>
+
+            <label>Total Food Prepared (in KG)</label>
+            <input type="number" id="prepared" placeholder="e.g. 50.5" class="input-box">
+
+            <label>Total Food Consumed (in KG)</label>
+            <input type="number" id="consumed" placeholder="e.g. 45.0" class="input-box">
+
+            <button onclick="logWaste()" class="btn-submit">Submit Waste Log</button>
+            <button onclick="logout()" style="margin-top: 1rem; padding: 0.5rem; background: transparent; color: white; border: 1px solid white; cursor: pointer; width: 100%;">Logout</button>
+        </div>
+    </div>
+
+    <script>
+        let token = localStorage.getItem('staff_token');
+
+        window.onload = () => {
+            const actualPort = window.location.port || '8000';
+            window.API_URL = `http://localhost:${actualPort}/api`;
+            if(token) showPortal();
+        };
+
+        async function login() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const formData = new URLSearchParams();
+            formData.append('username', email);
+            formData.append('password', password);
+
+            const res = await fetch(`${window.API_URL}/auth/login`, {
+                method: 'POST', body: formData
+            });
+            if(res.ok) {
+                const data = await res.json();
+                token = data.access_token;
+                localStorage.setItem('staff_token', token);
+                showPortal();
+            } else {
+                alert('Login failed. Use staff1@mealwise.com / staff123');
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('staff_token');
+            token = null;
+            document.getElementById('portal-section').style.display = 'none';
+            document.getElementById('login-section').style.display = 'block';
+        }
+
+        async function showPortal() {
+            document.getElementById('login-section').style.display = 'none';
+            document.getElementById('portal-section').style.display = 'block';
+
+            // Fetch Menus for the dropdown
+            const res = await fetch(`${window.API_URL}/menus/today`, { headers: { 'Authorization': `Bearer ${token}` }});
+            if(!res.ok) return logout();
+            
+            const menus = await res.json();
+            const select = document.getElementById('menu-select');
+            select.innerHTML = '';
+            
+            menus.forEach(m => {
+                const option = document.createElement('option');
+                option.value = m.id;
+                option.text = `${m.meal_type.toUpperCase()} - Status: ${m.status}`;
+                select.appendChild(option);
+            });
+        }
+
+        async function logWaste() {
+            const menuId = document.getElementById('menu-select').value;
+            const prepared = parseFloat(document.getElementById('prepared').value);
+            const consumed = parseFloat(document.getElementById('consumed').value);
+
+            if(!menuId || isNaN(prepared) || isNaN(consumed)) {
+                return alert("Please fill in all fields correctly.");
+            }
+
+            const payload = {
+                menu_id: parseInt(menuId),
+                food_prepared_kg: prepared,
+                food_consumed_kg: consumed
+            };
+
+            const res = await fetch(`${window.API_URL}/waste/`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if(res.ok) {
+                alert("Waste logged successfully! The menu status is now marked as 'completed'. Check the Admin Dashboard to see the new stats!");
+                document.getElementById('prepared').value = '';
+                document.getElementById('consumed').value = '';
+            } else {
+                const err = await res.json();
+                alert(`Failed: ${err.detail}`);
+            }
+        }
+    </script>
+</body>
+</html>

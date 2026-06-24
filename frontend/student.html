@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Portal - MealWise</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .menu-item { background: rgba(255,255,255,0.05); padding: 1rem; border-radius: 8px; margin-bottom: 1rem; border: 1px solid var(--border-color); }
+        .btn-optout { background: var(--accent-purple); color: white; border: none; padding: 0.5rem 1rem; border-radius: 4px; cursor: pointer; margin-top: 0.5rem;}
+        .btn-optout:hover { opacity: 0.8; }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <header>
+            <div>
+                <h1>Student Portal</h1>
+                <p style="color: var(--text-muted);">View today's menus and manage opt-outs.</p>
+                <div style="margin-top: 1rem;">
+                    <a href="/" style="color: var(--accent-glow); text-decoration: none; margin-right: 1rem;">Admin Dashboard</a>
+                    <a href="/staff.html" style="color: var(--accent-glow); text-decoration: none;">Kitchen Staff Portal</a>
+                </div>
+            </div>
+        </header>
+
+        <div id="login-section" class="glass-card">
+            <h3>Student Login</h3>
+            <div style="margin-top: 1rem; display: flex; gap: 0.5rem;">
+                <input type="text" id="email" placeholder="Student Email (e.g. rahul@college.edu)" style="padding:0.5rem; width: 300px;">
+                <input type="password" id="password" placeholder="Password (e.g. student123)" style="padding:0.5rem;">
+                <button onclick="login()" style="padding:0.5rem 1rem; background:var(--accent-glow); border:none; cursor:pointer;">Login</button>
+            </div>
+        </div>
+
+        <div id="portal-section" style="display: none;">
+            <div class="glass-card" style="margin-bottom: 2rem;">
+                <h3>Welcome, <span id="user-name"></span>!</h3>
+                <p style="color: var(--accent-green); font-size: 1.2rem; margin-top: 0.5rem;">Wallet Balance: <span id="user-credits"></span> Credits</p>
+                <button onclick="logout()" style="margin-top: 1rem; padding: 0.5rem; background: transparent; color: white; border: 1px solid white; cursor: pointer;">Logout</button>
+            </div>
+
+            <div class="glass-card">
+                <h3>Today's Menus</h3>
+                <div id="menus-container" style="margin-top: 1rem;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8000/api'; // Or 8002 if you are using that
+        let token = localStorage.getItem('student_token');
+
+        window.onload = () => {
+            // Support alternate port if the user launched on 8002
+            const actualPort = window.location.port || '8000';
+            window.API_URL = `http://localhost:${actualPort}/api`;
+            
+            if(token) showPortal();
+        };
+
+        async function login() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const formData = new URLSearchParams();
+            formData.append('username', email);
+            formData.append('password', password);
+
+            const res = await fetch(`${window.API_URL}/auth/login`, {
+                method: 'POST', body: formData
+            });
+            if(res.ok) {
+                const data = await res.json();
+                token = data.access_token;
+                localStorage.setItem('student_token', token);
+                showPortal();
+            } else {
+                alert('Login failed. Use a student account like rahul@college.edu / student123');
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('student_token');
+            token = null;
+            document.getElementById('portal-section').style.display = 'none';
+            document.getElementById('login-section').style.display = 'block';
+        }
+
+        async function showPortal() {
+            document.getElementById('login-section').style.display = 'none';
+            document.getElementById('portal-section').style.display = 'block';
+
+            // Fetch Profile
+            const userRes = await fetch(`${window.API_URL}/auth/me`, { headers: { 'Authorization': `Bearer ${token}` }});
+            if(!userRes.ok) return logout();
+            const userData = await userRes.json();
+            document.getElementById('user-name').innerText = userData.full_name;
+            document.getElementById('user-credits').innerText = userData.credits;
+
+            // Fetch Menus
+            const menuRes = await fetch(`${window.API_URL}/menus/today`, { headers: { 'Authorization': `Bearer ${token}` }});
+            const menus = await menuRes.json();
+            
+            const container = document.getElementById('menus-container');
+            container.innerHTML = '';
+            
+            if(menus.length === 0) container.innerHTML = '<p>No menus scheduled for today.</p>';
+
+            menus.forEach(m => {
+                const dishNames = m.dishes.map(d => d.name).join(', ');
+                const div = document.createElement('div');
+                div.className = 'menu-item';
+                
+                let actionButton = '';
+                if (m.status === 'open') {
+                    actionButton = `<button class="btn-optout" onclick="optOut(${m.id})">Opt-Out & Claim Credit</button>`;
+                } else {
+                    actionButton = `<p style="color: var(--text-muted); margin-top: 0.5rem; font-style: italic;">Opt-outs are disabled because the menu is ${m.status}.</p>`;
+                }
+                
+                div.innerHTML = `
+                    <h4 style="text-transform: capitalize; color: var(--accent-glow);">${m.meal_type}</h4>
+                    <p style="color: var(--text-muted); font-size: 0.9rem;">Status: ${m.status}</p>
+                    <p style="margin: 0.5rem 0;">Dishes: ${dishNames}</p>
+                    ${actionButton}
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        async function optOut(menuId) {
+            const reason = prompt("Optional: Why are you opting out?");
+            if(reason === null) return; // User cancelled
+
+            const res = await fetch(`${window.API_URL}/optouts/`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ menu_id: menuId, reason: reason })
+            });
+
+            if(res.ok) {
+                alert("Successfully opted out! Credits have been added to your wallet.");
+                showPortal(); // Refresh data
+            } else {
+                const err = await res.json();
+                alert(`Failed: ${err.detail}`);
+            }
+        }
+    </script>
+</body>
+</html>
